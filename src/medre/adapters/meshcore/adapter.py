@@ -70,6 +70,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 if TYPE_CHECKING:
     from medre.core.events.canonical import CanonicalEvent
 
+from medre.core.contracts import DuplicateEventError
 from medre.core.contracts.adapter import (
     AdapterCapabilities,
     AdapterContext,
@@ -81,7 +82,6 @@ from medre.core.contracts.adapter import (
 )
 from medre.core.contracts.delivery import AdapterHandoffResult
 from medre.core.rendering.renderer import RenderingResult
-from medre.core.storage.backend import DuplicateEventError
 from medre.core.supervision.diagnostic_contract import sanitize_diagnostic_mapping
 
 from medre.adapters.meshcore.codec import MeshCoreCodec

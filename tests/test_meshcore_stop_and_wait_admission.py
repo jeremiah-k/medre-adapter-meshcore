@@ -22,8 +22,8 @@ import logging
 from datetime import UTC, datetime
 from typing import Any
 
+from medre.core.contracts import DuplicateEventError
 from medre.core.contracts.adapter import AdapterContext
-from medre.core.storage.backend import DuplicateEventError
 
 from medre.adapters.meshcore.adapter import MeshCoreAdapter
 from medre.config.adapters.meshcore import MeshCoreConfig
