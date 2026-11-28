@@ -657,7 +657,7 @@ class MeshCoreAdapter(AdapterContract):
             adapter_id=self.adapter_id,
             platform=self.platform,
             role=self.role,
-            version="0.2.1",
+            version="0.3.0",
             capabilities=self._capabilities,
             health=health,
         )
