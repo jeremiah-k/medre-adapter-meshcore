@@ -2,6 +2,8 @@
 
 The MeshCore adapter for MEDRE.
 
+Use the [MeshCore setup guide](https://github.com/jeremiah-k/medre/blob/main/docs/ops/transport-setup/meshcore.md) to prepare and test the connection.
+
 ## Install
 
 Use [uv](https://docs.astral.sh/uv/getting-started/installation/) to install
@@ -33,7 +35,6 @@ the setup guide's options:
 adapters:
   meshcore:
     meshcore-alpha:
-      adapter_kind: real
       connection_type: tcp
       host: 192.168.1.100
 routes: {}
