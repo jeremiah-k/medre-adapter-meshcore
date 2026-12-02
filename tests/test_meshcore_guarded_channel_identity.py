@@ -143,7 +143,7 @@ async def test_renderer_destination_is_accepted_without_changing_target_identity
     else:
         session.send_text.assert_awaited_once_with(
             contact_id="",
-            text="packet",
+            text="peer: packet",
             channel_index=2,
             before_native_send=packet.before_native_send,
         )

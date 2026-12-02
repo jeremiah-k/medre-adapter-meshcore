@@ -73,7 +73,7 @@ async def test_single_packet_defaults_remain_bounded_and_opt_in_rejects_overflow
     assert short.payload["text"] == "[North] short"
 
 
-async def test_zero_byte_budget_stays_on_bounded_single_packet_path():
+async def test_zero_byte_budget_refuses_text_before_planning():
     """No multi-part planner may turn a zero-byte budget into a send attempt."""
     config = MeshCoreConfig(
         adapter_id="mc",
@@ -81,18 +81,16 @@ async def test_zero_byte_budget_stays_on_bounded_single_packet_path():
         max_text_parts=16,
         relay_prefix="[North] ",
     )
-    result = await MeshCoreRenderer(configs={"mc": config}).render(
-        event("radio body"),
-        RenderingContext(
-            target_adapter="mc",
-            target_channel="0",
-            target_platform="meshcore",
-            delivery_strategy="direct",
-        ),
-    )
-    assert result.radio_plan is None
-    assert result.payload["text"] == ""
-    assert result.truncated is True
+    with pytest.raises(ValueError, match="no room for the message body"):
+        await MeshCoreRenderer(configs={"mc": config}).render(
+            event("radio body"),
+            RenderingContext(
+                target_adapter="mc",
+                target_channel="0",
+                target_platform="meshcore",
+                delivery_strategy="direct",
+            ),
+        )
 
 
 def test_part_limit_appends_after_existing_positional_fields():

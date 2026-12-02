@@ -62,10 +62,16 @@ async def test_reaction_fallback_also_requires_one_native_grant():
     assert result.radio_plan.parts[0].wire_text == result.payload["text"]
 
 
+@pytest.mark.parametrize("relay_prefix", [None, "", "[North] "])
 @pytest.mark.parametrize("body,budget", [("", 40), ("body", 0), ("α", 1)])
-async def test_empty_native_wire_text_is_refused_before_dispatch(body, budget):
+async def test_empty_native_wire_text_is_refused_before_dispatch(
+    body, budget, relay_prefix
+):
     config = MeshCoreConfig(
-        adapter_id="mc", connection_type="tcp", max_text_bytes=budget
+        adapter_id="mc",
+        connection_type="tcp",
+        max_text_bytes=budget,
+        relay_prefix=relay_prefix,
     )
     with pytest.raises(ValueError):
         await MeshCoreRenderer(configs={"mc": config}).render(

@@ -148,7 +148,7 @@ class TestMeshCorePipelineIntegration:
         )
 
         result = await rp.render(event, "meshcore_node")
-        assert result.payload["text"] == "hello"
+        assert result.payload["text"] == "abc123: hello"
         assert result.metadata["renderer"] == "meshcore"
 
     async def test_text_renderer_fallback_for_non_meshcore(self) -> None:

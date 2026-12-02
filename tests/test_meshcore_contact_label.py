@@ -508,7 +508,7 @@ async def test_relay_prefix_origin_label_truncation() -> None:
 
 
 async def test_relay_prefix_empty_template_disables_prefix() -> None:
-    """The "" default renders no prefix and no prefix diagnostic metadata."""
+    """An explicit "" disables the prefix and omits prefix diagnostic metadata."""
     config = MeshCoreConfig(adapter_id="mc", relay_prefix="")
     result = await _render_truncation(config, _truncation_event("TadChesapeake"))
     assert result.payload["text"] == "body"

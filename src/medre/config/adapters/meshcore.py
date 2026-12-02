@@ -31,9 +31,11 @@ Validation rules
   and non-positive values rejected explicitly).  Default ``100`` is a
   provisional producer-side bound on inbound publication tasks pending
   the measured-budget round.
-- ``relay_prefix`` must be a string (``bool`` rejected explicitly).
-  Default ``""`` means no prefix is prepended.  When non-empty, the
-  string is a template for :func:`~medre.core.rendering.attribution.format_relay_prefix`.
+- ``relay_prefix`` must be ``None`` or a string (``bool`` rejected explicitly).
+  Default ``None`` composes origin-code attribution via
+  :func:`~medre.core.rendering.attribution.format_default_relay_prefix`;
+  ``""`` disables attribution; any non-empty string is a strict template for
+  :func:`~medre.core.rendering.attribution.format_checked_relay_prefix`.
 """
 
 from __future__ import annotations
@@ -118,18 +120,23 @@ class MeshCoreConfig:
         core attempt and preserves uncertainty without automatic resend.
     max_text_bytes:
         Operator upper bound for final UTF-8 text after rendering.
-        Default: ``160``; firmware prefix overhead further reduces group text.  ``0`` means the final text
-        renders as an empty string in fake mode and rejects native rendering.
+        Default: ``160``. Firmware prefix overhead further reduces group text.
+        A zero budget refuses text before dispatch.
         Must be a non-negative integer;
         ``bool`` is rejected explicitly.
     relay_prefix:
-        Optional relay prefix template prepended to outbound text
-        before byte-budget truncation.  Default: ``""`` (no prefix).
-        When non-empty, the value is passed to
-        :func:`~medre.core.rendering.attribution.format_relay_prefix`
+        Relay prefix control prepended to outbound text before byte-budget
+        truncation.  Unset (``None``, the default) composes cross-transport
+        origin-code attribution (``[{origin_code}] {sender5}/{origin_label}: ``,
+        omitting ``/{origin_label}`` when no label resolved and rendering
+        ``{sender_short}: `` for same-transport or unknown origins) via
+        :func:`~medre.core.rendering.attribution.format_default_relay_prefix`.
+        An explicit empty string (``""``) disables attribution.  Any other
+        string is a strict custom template passed to
+        :func:`~medre.core.rendering.attribution.format_checked_relay_prefix`
         along with attribution extracted from the source event.
         The rendered prefix counts toward ``max_text_bytes``.
-        Must be a string; ``bool`` is rejected explicitly.
+        Must be ``None`` or a string; ``bool`` is rejected explicitly.
     max_pending_ingress_callbacks:
         Producer-side bound on inbound publication tasks scheduled from
         the synchronous SDK callback.  When the bound is reached the
@@ -156,7 +163,7 @@ class MeshCoreConfig:
     pubkey: str | None = None
     node_config: dict[str, object] = field(default_factory=dict)
     max_text_bytes: int = GROUP_TEXT_BYTES
-    relay_prefix: str = ""
+    relay_prefix: str | None = None
     max_text_parts: int = 1
     max_pending_ingress_callbacks: int = 100
 
@@ -227,12 +234,12 @@ class MeshCoreConfig:
                 f"{self.max_pending_ingress_callbacks}"
             )
 
-        # relay_prefix: must be str, bool rejected
+        # relay_prefix: must be str or None, bool rejected
         if isinstance(self.relay_prefix, bool):
-            raise MeshCoreConfigError("relay_prefix must be a str, got bool")
-        if not isinstance(self.relay_prefix, str):
+            raise MeshCoreConfigError("relay_prefix must be a str or None, got bool")
+        if self.relay_prefix is not None and not isinstance(self.relay_prefix, str):
             raise MeshCoreConfigError(
-                f"relay_prefix must be a str, "
+                f"relay_prefix must be a str or None, "
                 f"got {type(self.relay_prefix).__name__}"
             )
 
