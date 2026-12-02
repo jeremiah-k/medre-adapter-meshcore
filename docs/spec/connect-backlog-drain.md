@@ -30,12 +30,10 @@ The pump's initial wakeup is therefore the only connect-time fetch, and the
 SDK auto-fetch worker is never started on SDKs that expose the explicit
 notification API. Over BLE, a warm reconnect after an unclean drop can make
 the host Bluetooth stack deliver every notification twice (observed on
-BlueZ: two identical deliveries about a millisecond apart). The dropped
-client's notify session survives in the host stack and is re-armed on the
-next connection; the pinned SDK clears such a stale registration only when
-the same connection object reconnects, which this adapter's
-fresh-client-per-connect policy never does, and no public SDK API reaches a
-dropped client's session. The adapter recognizes known duplicate text by
+BlueZ: two identical deliveries about a millisecond apart). The host can
+re-arm a dropped client's notification session on the next connection if
+that client did not release its D-Bus connection. The pinned SDK attempts
+that release on link loss. The adapter recognizes known duplicate text by
 its ingress identity. If a duplicate arrives during another fetch, it may
 belong to an earlier request. The receive pump MUST park if the SDK returns
 only that duplicate, retaining the admission permit until distinct text
@@ -139,6 +137,12 @@ at the first successful redial, so recovery timing is dominated by that
 backoff when the silence covers the disconnect. No exchange short of
 popping a message can tell such a link from a healthy one at the moment
 the fetch is issued; that is a loss bound, not a delivery promise.
+
+During BLE setup, the SDK's disconnect callback can release Bleak's BlueZ
+D-Bus connection while Bleak is establishing the link. An attempt to call
+that released bus is a transient link failure. Initial setup follows the
+ordinary bounded retry and scan path, and reconnect attempts follow the
+session's existing backoff. Other SDK contract errors remain permanent.
 
 ## Ingress and evidence
 

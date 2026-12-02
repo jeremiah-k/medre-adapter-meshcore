@@ -55,9 +55,13 @@ async def test_wrapped_permanent_failure_stops_reconnect(session, monkeypatch):
     assert "invalid SDK contract" in session.last_error
 
 
-async def test_ble_factory_contract_failure_is_not_retried(session):
-    """Unsupported factory arguments fail immediately without discovery or sleeps."""
-    create = AsyncMock(side_effect=TypeError("unsupported keyword"))
+@pytest.mark.parametrize(
+    "error",
+    [TypeError("unsupported keyword"), AttributeError(name="call", obj=None)],
+)
+async def test_ble_factory_contract_failure_is_not_retried(session, error):
+    """An SDK contract error outside Bleak's BlueZ backend stops setup."""
+    create = AsyncMock(side_effect=error)
     module = SimpleNamespace(MeshCore=SimpleNamespace(create_ble=create))
     with pytest.raises(MeshCoreConnectionError) as failure:
         await session._create_ble_with_retries(module, "node-name", None)

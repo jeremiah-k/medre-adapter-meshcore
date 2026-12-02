@@ -1178,6 +1178,25 @@ class MeshCoreSession:
                 raise MeshCoreBluetoothUnavailableError() from exc
             return None
 
+    @staticmethod
+    def _ble_bluez_bus_lost(exc: Exception) -> bool:
+        """Recognize Bleak calling an already released BlueZ bus."""
+        if (
+            not isinstance(exc, AttributeError)
+            or exc.name != "call"
+            or exc.obj is not None
+        ):
+            return False
+        origin = exc.__traceback__
+        if origin is None:
+            return False
+        while origin.tb_next is not None:
+            origin = origin.tb_next
+        return (
+            origin.tb_frame.f_globals.get("__name__")
+            == "bleak.backends.bluezdbus.client"
+        )
+
     async def _create_ble_with_retries(
         self,
         meshcore_module: Any,
@@ -1188,11 +1207,11 @@ class MeshCoreSession:
     ) -> Any:
         """Make one recovery factory call, or up to three initial probe calls.
 
-        Both exceptions and ``None`` returns from ``create_ble()`` are
-        treated as retryable failures. Initial setup may retry after a two-second
-        delay and fresh scan. Background recovery delegates retry timing to its
-        existing outer owner, avoiding nested bursts. Host unavailability skips
-        the remaining initial attempts too.
+        Native link failures and ``None`` returns from ``create_ble()`` are
+        retryable. Initial setup may retry after a two-second delay and fresh
+        scan. Background recovery delegates retry timing to its existing outer
+        owner, avoiding nested bursts. Host unavailability and SDK contract
+        failures skip the remaining initial attempts.
 
         Returns the connected MeshCore instance on success.
         Raises :class:`MeshCoreConnectionError` after all attempts
@@ -1242,7 +1261,12 @@ class MeshCoreSession:
                 _last_reason = self._sanitize_ble_exc(exc)
                 if type(exc).__name__ == "BleakBluetoothNotAvailableError":
                     raise MeshCoreBluetoothUnavailableError() from exc
-                if self._permanent_setup_error(exc):
+                # MeshCore's disconnect callback can release Bleak's D-Bus
+                # connection during setup. This is link loss, even though the
+                # leaked exception is an AttributeError.
+                if self._permanent_setup_error(exc) and not self._ble_bluez_bus_lost(
+                    exc
+                ):
                     raise MeshCoreConnectionError(
                         f"BLE setup contract failed: {_last_reason}", transient=False
                     ) from exc
