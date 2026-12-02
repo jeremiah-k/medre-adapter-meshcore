@@ -15,18 +15,23 @@ latest previously forwarded message.
 
 ## Relay prefix
 
-The `relay_prefix` key (string, default `""`) configures the relay prefix
-template prepended to outbound text. The empty default renders no prefix;
-no automatic prefix template is defined for this transport. A non-empty
-value is applied by the shared relay-prefix formatter
-(`format_relay_prefix`) against the source `RelayAttribution`, and the
-rendered prefix counts toward the UTF-8 text budget.
+The `relay_prefix` key (`str | None`, default `None`) controls the relay prefix
+prepended to outbound text. When unset (`None`), the renderer composes
+origin-code attribution through core's `format_default_relay_prefix` helper:
+`[{origin_code}] {sender5}/{origin_label}: ` for known foreign origins with a
+resolved label, `[{origin_code}] {sender5}: ` when no origin label resolves, and
+`{sender_short}: ` for same-transport or unknown origins. An explicit empty string
+(`""`) disables attribution and omits `relay_prefix_*` metadata. Any other
+string is a strict custom template applied by `format_checked_relay_prefix`
+against the source `RelayAttribution`, and the rendered prefix counts toward
+the UTF-8 text budget. Text MUST contain a body or a rendered relation
+fallback before attribution is applied. A single packet that cannot retain
+a complete code point of that text MUST be refused before dispatch.
 
 MeshCore's companion display is width-constrained, so this transport
 declares `sender`, `sender_short`, and `origin_label` truncatable: a
 custom template MAY suffix each with a count (`{sender5}` renders the
 first five Unicode code points of the value; N ≥ 1, counting code points
 never bytes). Numeric suffixes on undeclared stems — such as the
-fixed-width `sender_id` pubkey prefix — and on roomy transports, which
-declare no truncatable variables, are unsupported placeholders rejected by configuration validation. The shared formatter semantics are specified in the
+fixed-width `sender_id` pubkey prefix — are unsupported placeholders rejected by configuration validation. The shared formatter semantics are specified in the
 MEDRE core `docs/spec/routing-delivery.md` §17.5.5.

@@ -55,6 +55,7 @@ from medre.core.events.text import select_message_body
 from medre.core.rendering.attribution import (
     TRUNCATABLE_RELAY_LABELS,
     format_checked_relay_prefix,
+    format_default_relay_prefix,
     resolve_relay_attribution,
 )
 from medre.core.rendering.radio_text import plan_radio_text
@@ -71,11 +72,12 @@ MeshCore's companion-app display is width-constrained, so custom prefix
 templates may bound these free-text labels to the first N Unicode code
 points (N >= 1): ``sender`` and ``sender_short`` project the wire contact
 labels and ``origin_label`` resolves from the rendering context or the
-adapter's ``origin_label`` config.  The default prefix is empty — this
-transport defines no automatic prefix template — so the declaration only
-widens what custom templates can express.  Undeclared stems (for example
-the fixed-width ``sender_id`` pubkey prefix) treat numeric suffixes as
-unknown placeholders.  Formatter rules are specified by the shared
+adapter's ``origin_label`` config.  When ``relay_prefix`` is unset
+(``None``), the renderer delegates to core's
+:func:`~medre.core.rendering.attribution.format_default_relay_prefix`
+helper; an explicit ``""`` disables attribution.  Undeclared stems (for
+example the fixed-width ``sender_id`` pubkey prefix) treat numeric suffixes
+as unknown placeholders.  Formatter rules are specified by the shared
 formatter (MEDRE ``docs/spec/routing-delivery.md`` §17.5.5).
 """
 
@@ -231,17 +233,20 @@ class MeshCoreRenderer:
             text = compose_relation_text(event, text)
 
         body = text
+        if not body:
+            raise ValueError("MeshCore wire text requires a nonempty body")
         wire_prefix = ""
 
         # -- Optional relay prefix (prepended before truncation) ---------
         prefix_template = adapter_config.relay_prefix
+        resolved_prefix_template = ""
         rendered_prefix = ""
         prefix_formatting_error: str | None = None
         prefix_vars_used: tuple[str, ...] = ()
         prefix_vars_missing: tuple[str, ...] = ()
         prefix_vars_unknown: tuple[str, ...] = ()
 
-        if prefix_template:
+        if prefix_template != "":
             # Resolve origin_label precedence:
             # ctx.source_origin_label (route/context) > adapter registry > None.
             # Use 'is not None' to preserve explicit empty string labels.
@@ -268,9 +273,15 @@ class MeshCoreRenderer:
                 source_attribution=ctx.source_attribution,
                 projected_fields=projected,
             )
-            prefix_result = format_checked_relay_prefix(
-                prefix_template, attr, truncatable=TRUNCATABLE_RELAY_LABELS
-            )
+            if prefix_template is None:
+                prefix_result = format_default_relay_prefix(
+                    attr, target_platform=self._PLATFORM, compact_sender=True
+                )
+            else:
+                prefix_result = format_checked_relay_prefix(
+                    prefix_template, attr, truncatable=TRUNCATABLE_RELAY_LABELS
+                )
+            resolved_prefix_template = prefix_result.template_used
             rendered_prefix = prefix_result.rendered_prefix
             prefix_formatting_error = prefix_result.formatting_error
             prefix_vars_used = prefix_result.variables_used
@@ -304,6 +315,10 @@ class MeshCoreRenderer:
             truncated_text, was_truncated, original_bytes, rendered_bytes = (
                 truncate_text_bytes(text, max_text_bytes)
             )
+            if len(truncated_text) <= len(wire_prefix):
+                raise ValueError(
+                    "MeshCore byte budget leaves no room for the message body"
+                )
 
         # Native single packets need the same durable one-use grant as multipart
         # packets. Plan the final wire text so clipping and attribution stay exact.
@@ -341,9 +356,8 @@ class MeshCoreRenderer:
             metadata["radio_part_count"] = len(radio_plan.parts)
             metadata["radio_plan_fingerprint"] = radio_plan.fingerprint
 
-        # Prefix-specific metadata (only when prefix is configured).
-        if prefix_template:
-            metadata["relay_prefix_template"] = prefix_template
+        if resolved_prefix_template:
+            metadata["relay_prefix_template"] = resolved_prefix_template
             metadata["relay_prefix_rendered"] = rendered_prefix
             metadata["relay_prefix_variables_used"] = prefix_vars_used
             metadata["relay_prefix_missing_variables"] = prefix_vars_missing

@@ -764,17 +764,17 @@ def test_ble_pin_bool_true_raises() -> None:
         config.validate()
 
 
-# --- relay_prefix validation: str, default "", bool rejected ---
+# --- relay_prefix validation: str | None, default None, bool rejected ---
 
 
-def test_relay_prefix_default_is_empty_string() -> None:
+def test_relay_prefix_default_is_none() -> None:
     config = MeshCoreConfig(adapter_id="meshcore-1")
-    assert config.relay_prefix == ""
+    assert config.relay_prefix is None
 
 
 def test_relay_prefix_default_validates() -> None:
     config = MeshCoreConfig(adapter_id="meshcore-1")
-    assert config.validate().relay_prefix == ""
+    assert config.validate().relay_prefix is None
 
 
 def test_relay_prefix_non_empty_string_is_valid() -> None:
@@ -794,7 +794,7 @@ def test_relay_prefix_bool_true_raises() -> None:
     config = MeshCoreConfig(adapter_id="meshcore-1", relay_prefix=True)  # type: ignore[arg-type]
     with pytest.raises(
         MeshCoreConfigError,
-        match="relay_prefix must be a str, got bool",
+        match="relay_prefix must be a str or None, got bool",
     ):
         config.validate()
 
@@ -803,7 +803,7 @@ def test_relay_prefix_bool_false_raises() -> None:
     config = MeshCoreConfig(adapter_id="meshcore-1", relay_prefix=False)  # type: ignore[arg-type]
     with pytest.raises(
         MeshCoreConfigError,
-        match="relay_prefix must be a str, got bool",
+        match="relay_prefix must be a str or None, got bool",
     ):
         config.validate()
 
@@ -812,18 +812,14 @@ def test_relay_prefix_int_raises() -> None:
     config = MeshCoreConfig(adapter_id="meshcore-1", relay_prefix=42)  # type: ignore[arg-type]
     with pytest.raises(
         MeshCoreConfigError,
-        match="relay_prefix must be a str, got int",
+        match="relay_prefix must be a str or None, got int",
     ):
         config.validate()
 
 
-def test_relay_prefix_none_raises() -> None:
-    config = MeshCoreConfig(adapter_id="meshcore-1", relay_prefix=None)  # type: ignore[arg-type]
-    with pytest.raises(
-        MeshCoreConfigError,
-        match="relay_prefix must be a str, got NoneType",
-    ):
-        config.validate()
+def test_relay_prefix_none_is_valid() -> None:
+    config = MeshCoreConfig(adapter_id="meshcore-1", relay_prefix=None)
+    assert config.validate().relay_prefix is None
 
 
 def test_relay_prefix_template_with_multiple_placeholders() -> None:
