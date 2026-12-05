@@ -62,6 +62,8 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import importlib.metadata
+import sys
 from collections import OrderedDict, deque
 from collections.abc import Callable
 from time import monotonic
@@ -140,6 +142,43 @@ _PRESTART_BUFFER_MAX = 64
 # Minimum seconds between pre-start buffer overflow warnings (mirrors
 # the bounded-admission warning rate limit to protect the owner loop).
 _PRESTART_OVERFLOW_WARNING_INTERVAL = 5.0
+
+# Resolved once per process by :func:`_ble_stack_version_parts`; distribution
+# versions cannot change while the process runs.
+_BLE_STACK_VERSIONS_CACHE: list[str] | None = None
+
+
+def _ble_stack_version_parts() -> list[str]:
+    """Resolve the BLE stack distribution versions this adapter runs on.
+
+    The adapter pins ``meshcore`` exactly, but the BLE stack underneath it
+    floats (bleak has no version specifier on the pinned SDK's requirements,
+    and bleak itself pins only a floor on dbus-fast), and field behavior has
+    been shown to depend on those versions. Startup logs the resolved
+    versions so a field log identifies the environment without shell access.
+
+    A missing distribution resolves to ``"not installed"`` rather than
+    failing startup — the versions line is diagnostics, never a gate.
+    Versions cannot change within a process, so the lookup runs once and is
+    cached: ``importlib.metadata`` rescans package metadata on every call,
+    and a startup cycle must not pay that on every reconnect.
+    """
+    global _BLE_STACK_VERSIONS_CACHE
+    if _BLE_STACK_VERSIONS_CACHE is None:
+        parts: list[str] = []
+
+        def _version(dist: str) -> str:
+            try:
+                return importlib.metadata.version(dist)
+            except Exception:
+                return "not installed"
+
+        parts.append(f"meshcore={_version('meshcore')}")
+        parts.append(f"bleak={_version('bleak')}")
+        if sys.platform.startswith("linux"):
+            parts.append(f"dbus-fast={_version('dbus-fast')}")
+        _BLE_STACK_VERSIONS_CACHE = parts
+    return list(_BLE_STACK_VERSIONS_CACHE)
 
 
 class _HasClassifierCounters(Protocol):
@@ -429,6 +468,16 @@ class MeshCoreAdapter(AdapterContract):
         self._discard_prestart_buffer("start entry")
 
         self.ctx = ctx
+
+        # Field diagnosis needs the resolved BLE stack — the adapter pins
+        # the SDK exactly while bleak and dbus-fast float underneath it.
+        # Logged before the session starts so a degraded startup still
+        # carries the versions line.
+        self.ctx.logger.info(
+            "MeshCoreAdapter %s: BLE stack versions: %s",
+            self.adapter_id,
+            ", ".join(_ble_stack_version_parts()),
+        )
 
         health_epoch = self._health_lifecycle_epoch
         admission_epoch = self._callback_admission_epoch

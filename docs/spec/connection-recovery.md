@@ -4,6 +4,14 @@ Long-lived adapters retry transport reachability failures after degraded startup
 TCP and serial attempts have a 15-second setup allowance; BLE has 45 seconds,
 including discovery. SDK cleanup remains separately bounded and cooperative.
 
+Startup MUST log the resolved BLE stack distribution versions (`meshcore`,
+`bleak`, and on Linux `dbus-fast`) through the adapter's context logger before
+session setup. The adapter pins the SDK exactly while the BLE libraries under
+it float, and link behavior has been shown to depend on those versions; a
+field log therefore identifies its environment without shell access. A
+distribution that cannot be resolved logs `not installed`; the versions line
+is diagnostics and MUST NOT gate startup.
+
 Known configuration and SDK contract errors (ValueError, TypeError,
 AttributeError, ImportError and NotImplementedError) MUST propagate during
 initial setup and MUST stop background recovery. Wrapped connection errors MUST
