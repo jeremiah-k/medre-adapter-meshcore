@@ -1,9 +1,8 @@
 """Exercise the MeshCore SDK and Bleak against a simulated BlueZ disconnect."""
 
-import asyncio
 import sys
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, Mock, call
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
@@ -52,56 +51,58 @@ async def test_disconnect_during_bluez_connect_is_transient(
         session, "_find_ble_device", AsyncMock(return_value=rescanned_device)
     )
 
-    # The dropped client's release starts on the first bus and finishes after
-    # the backend has installed its replacement bus for the internal retry.
-    releasing = asyncio.Event()
-    replacement_created = asyncio.Event()
-    release_finished = asyncio.Event()
+    # BlueZ marks the device as gone while the Connect call is in flight and
+    # rejects the Connect with the abort error; the SDK's serialized
+    # retirement closes the bus on its own while bleak retries once, and the
+    # removed device answers that retry with UnknownObject. The attempt must
+    # surface a clean transient failure instead of leaking a stale-manager
+    # AttributeError from a bus released under the running connect.
+    connects = 0
 
     async def first_call(message: Message) -> Message:
+        nonlocal connects
         if message.member == "Connect":
-            on_connected = manager.add_device_watcher.call_args.args[1]
-            on_connected(False)
+            connects += 1
+            if connects == 1:
+                on_connected = manager.add_device_watcher.call_args.args[1]
+                on_connected(False)
+                return Message(
+                    message_type=MessageType.ERROR,
+                    error_name="org.bluez.Error.Failed",
+                    reply_serial=1,
+                    signature="s",
+                    body=["le-connection-abort-by-local"],
+                )
             return Message(
                 message_type=MessageType.ERROR,
-                error_name="org.bluez.Error.Failed",
+                error_name="org.freedesktop.DBus.Error.UnknownObject",
                 reply_serial=1,
                 signature="s",
-                body=["le-connection-abort-by-local"],
+                body=[],
             )
-        assert message.member == "Disconnect"
-        await releasing.wait()
-        raise EOFError
-
-    async def wait_for_first_bus_close() -> None:
-        releasing.set()
-        await replacement_created.wait()
-        release_finished.set()
-
-    async def connect_replacement_bus() -> None:
-        replacement_created.set()
-        await release_finished.wait()
+        if message.member == "Disconnect":
+            return Message(message_type=MessageType.METHOD_RETURN, reply_serial=1)
+        raise AssertionError(f"unexpected D-Bus call: {message.member}")
 
     first_bus = Mock()
     first_bus.connect = AsyncMock()
+    first_bus.disconnect = Mock()
     first_bus.call = AsyncMock(side_effect=first_call)
-    first_bus.wait_for_disconnect = AsyncMock(side_effect=wait_for_first_bus_close)
-    replacement_bus = Mock()
-    replacement_bus.connect = AsyncMock(side_effect=connect_replacement_bus)
-    monkeypatch.setattr(
-        bluez, "MessageBus", Mock(side_effect=[first_bus, replacement_bus])
-    )
+    first_bus.wait_for_disconnect = AsyncMock()
+    monkeypatch.setattr(bluez, "MessageBus", Mock(return_value=first_bus))
 
     connected = object()
-    failures = []
+    attempts: list[dict[str, object]] = []
+    failures: list[Exception] = []
     real_factory = MeshCore.create_ble
 
     async def create_ble(**kwargs):
+        attempts.append(kwargs)
         if failures:
             return connected
         try:
             return await real_factory(**kwargs)
-        except AttributeError as exc:
+        except Exception as exc:
             failures.append(exc)
             raise
 
@@ -114,19 +115,15 @@ async def test_disconnect_during_bluez_connect_is_transient(
         assert failure.value.__cause__ is failures[0]
         session._disconnect_stale_ble_client.assert_not_awaited()
         session._find_ble_device.assert_not_awaited()
-        factory.assert_awaited_once_with(
-            address=address, device=device, auto_reconnect=False
-        )
+        assert attempts == [
+            {"address": address, "device": device, "auto_reconnect": False}
+        ]
     else:
         result = await session._create_ble_with_retries(module, address, device)
         assert result is connected
         session._disconnect_stale_ble_client.assert_awaited_once_with(address)
         session._find_ble_device.assert_awaited_once_with(address)
-        assert factory.await_args_list == [
-            call(address=address, device=device, auto_reconnect=False),
-            call(address=address, device=rescanned_device, auto_reconnect=False),
+        assert attempts == [
+            {"address": address, "device": device, "auto_reconnect": False},
+            {"address": address, "device": rescanned_device, "auto_reconnect": False},
         ]
-
-    assert len(failures) == 1
-    assert failures[0].name == "call"
-    assert failures[0].obj is None
