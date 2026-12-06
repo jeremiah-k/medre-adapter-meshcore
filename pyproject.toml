@@ -6,7 +6,10 @@ description = "meshcore transport adapter for MEDRE"
 requires-python = ">=3.11"
 classifiers = ["Typing :: Typed"]
 license = "MIT"
-dependencies = ["medre>=0.3.1", 'meshcore==2.3.22']
+dependencies = [
+  "medre>=0.3.1",
+  'meshcore @ git+https://github.com/jeremiah-k/meshcore_py.git@49fd38f5ceb32fe41a8dbfeb86f5201eb1dc35f1',
+]
 
 [project.entry-points."medre.adapters"]
 meshcore = "medre.adapters.meshcore.plugin:adapter_spec"
@@ -28,12 +31,11 @@ asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 pythonpath = ["src", "tests"]
 filterwarnings = [
-  # The pinned meshcore SDK's EventDispatcher still calls
-  # asyncio.iscoroutinefunction, which Python 3.14 deprecates. With
-  # warnings-as-errors the dispatcher task would die on the first event
-  # and every live SDK connection would time out. Scope the exception to
-  # the SDK package (the deprecation is attributed to its call site).
-  # Drop the ignore when the installed SDK moves to inspect.iscoroutinefunction().
+  # Python 3.14 deprecates asyncio.iscoroutinefunction. With
+  # warnings-as-errors an SDK-attributed deprecation would kill the
+  # dispatcher task on the first event and every live SDK connection
+  # would time out. Scope the ignore to the SDK package (the
+  # deprecation is attributed to its call site).
   "error",
   "ignore:'asyncio\\.iscoroutinefunction' is deprecated.*:DeprecationWarning:meshcore(\\.|$)",
 ]

@@ -8,6 +8,7 @@ import tomllib
 from pathlib import Path
 
 _VERSION_LITERAL = re.compile(r"\d+(?:\.\d+){1,3}(?:[a-zA-Z0-9.+_-]*)?")
+_URL_COMMIT = re.compile(r"^[0-9a-f]{40}$")
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -17,15 +18,21 @@ SCAN_ROOT_FILES = ("README.md", "renovate.json", "DEPENDENCY_LICENSES.md")
 
 
 def _declared_runtime_pins() -> dict[str, str]:
+    """Map each runtime SDK dependency to its pinned version or commit."""
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))[
         "project"
     ]
     pins: dict[str, str] = {}
     for requirement in project["dependencies"]:
-        if requirement.startswith("medre") or "==" not in requirement:
+        if requirement.startswith("medre"):
             continue
-        name, _, value = requirement.partition("==")
-        pins[name.split("[", 1)[0]] = value
+        name, sep, rest = requirement.partition("@")
+        if not sep:
+            continue
+        commit = rest.rsplit("@", 1)[-1].strip()
+        if not _URL_COMMIT.fullmatch(commit):
+            continue
+        pins[name.strip()] = commit
     assert pins, "runtime SDK pins must be declared"
     return pins
 
@@ -44,7 +51,7 @@ def test_runtime_pin_values_stay_out_of_secondary_files():
     """A version-only dependency bump stays confined to the declared pins."""
     patterns = {
         name: re.compile(
-            rf"{re.escape(name)}(?:\[[^\]]*\])?(?:==|@|\s+){re.escape(value)}"
+            rf"{re.escape(name)}(?:\[[^\]]*\])?\s*@\s*\S*{re.escape(value)}"
         )
         for name, value in _declared_runtime_pins().items()
     }
