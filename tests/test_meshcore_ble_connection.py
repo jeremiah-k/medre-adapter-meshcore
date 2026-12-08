@@ -16,13 +16,13 @@ Covers:
 from __future__ import annotations
 
 import asyncio
-import sys
 from typing import Literal
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from medre_meshcore_tests.helpers.meshcore_session import (
     build_mock_meshcore_module,
+    scoped_module,
 )
 
 from medre.adapters.meshcore.errors import MeshCoreConnectionError
@@ -83,7 +83,7 @@ async def test_none_twice_then_succeeds() -> None:
     sleep_calls: list[float] = []
 
     with (
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
         patch("medre.adapters.meshcore.session.asyncio.sleep") as mock_sleep,
         patch.object(session, "_find_ble_device", return_value=None) as mock_find,
     ):
@@ -114,7 +114,7 @@ async def test_none_all_three_raises() -> None:
     session = _make_ble_session()
 
     with (
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
         patch("medre.adapters.meshcore.session.asyncio.sleep"),
         patch.object(session, "_find_ble_device", return_value=None),
     ):
@@ -146,7 +146,7 @@ async def test_none_then_exception_then_succeeds() -> None:
     session = _make_ble_session()
 
     with (
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
         patch("medre.adapters.meshcore.session.asyncio.sleep"),
         patch.object(session, "_find_ble_device", return_value=None),
     ):
@@ -176,7 +176,7 @@ async def test_exception_on_final_attempt_raises_meshcore_error() -> None:
     session = _make_ble_session()
 
     with (
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
         patch("medre.adapters.meshcore.session.asyncio.sleep"),
         patch.object(session, "_find_ble_device", return_value=None),
     ):
@@ -368,7 +368,7 @@ async def test_reconnect_cleans_stale_then_connects() -> None:
     session._message_callback = cb
 
     with (
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
         patch.object(session, "_disconnect_stale_ble_client"),
         patch.object(session, "_find_ble_device", return_value=None),
@@ -398,7 +398,7 @@ async def test_first_connect_skips_stale_cleanup() -> None:
     assert session._meshcore is None
 
     with (
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
         patch.object(session, "_disconnect_stale_ble_client"),
         patch.object(session, "_find_ble_device", return_value=None),
@@ -436,7 +436,7 @@ async def test_rescan_called_between_attempts() -> None:
     scan_results = [MagicMock(name="device1"), MagicMock(name="device2")]
 
     with (
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
         patch("medre.adapters.meshcore.session.asyncio.sleep"),
         patch.object(
             session, "_find_ble_device", side_effect=scan_results
@@ -472,7 +472,7 @@ async def test_rescan_passed_to_next_create_ble() -> None:
     rescanned_device = MagicMock(name="rescanned_device")
 
     with (
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
         patch("medre.adapters.meshcore.session.asyncio.sleep"),
         patch.object(session, "_find_ble_device", return_value=rescanned_device),
     ):
@@ -508,7 +508,7 @@ async def test_stale_cleanup_called_between_retries() -> None:
     session = _make_ble_session()
 
     with (
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
         patch("medre.adapters.meshcore.session.asyncio.sleep"),
         patch.object(session, "_find_ble_device", return_value=None),
         patch.object(session, "_disconnect_stale_ble_client") as mock_stale,
@@ -540,7 +540,7 @@ async def test_cleanup_failure_does_not_block_retry() -> None:
     session = _make_ble_session()
 
     with (
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
         patch("medre.adapters.meshcore.session.asyncio.sleep"),
         patch.object(session, "_find_ble_device", return_value=None),
         patch.object(
@@ -578,7 +578,7 @@ async def test_mixed_none_exception_reports_final_reason() -> None:
     session = _make_ble_session()
 
     with (
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
         patch("medre.adapters.meshcore.session.asyncio.sleep"),
         patch.object(session, "_find_ble_device", return_value=None),
     ):
@@ -603,7 +603,7 @@ async def test_ble_pin_not_leaked_in_error() -> None:
     session = _make_ble_session(ble_pin=pin)
 
     with (
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
         patch("medre.adapters.meshcore.session.asyncio.sleep"),
         patch.object(session, "_find_ble_device", return_value=None),
     ):
@@ -637,7 +637,7 @@ async def test_diagnostics_last_error_set_on_ble_failure() -> None:
         pass
 
     with (
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
         patch("medre.adapters.meshcore.session.asyncio.sleep"),
         patch.object(session, "_find_ble_device", return_value=None),
@@ -666,7 +666,7 @@ async def test_diagnostics_last_error_non_pin_ble_failure() -> None:
         pass
 
     with (
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
         patch("medre.adapters.meshcore.session.asyncio.sleep"),
         patch.object(session, "_find_ble_device", return_value=None),
@@ -711,7 +711,7 @@ async def test_stale_cleanup_before_rescan_order() -> None:
         stale_call_order.append("stale_cleanup")
 
     with (
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
         patch("medre.adapters.meshcore.session.asyncio.sleep"),
         patch.object(session, "_find_ble_device", side_effect=_mock_find),
         patch.object(session, "_disconnect_stale_ble_client", side_effect=_mock_stale),
@@ -825,7 +825,7 @@ async def test_stale_bluez_disconnect_is_hard_bounded() -> None:
         BleakClient=lambda address, timeout: _StaleClient()
     )
     with (
-        patch.dict(sys.modules, {"bleak": fake_bleak}),
+        scoped_module("bleak", fake_bleak),
         patch("medre.adapters.meshcore.session._SDK_LIFECYCLE_TIMEOUT", 0.02),
     ):
         await session._disconnect_stale_ble_client("AA:BB:CC:DD:EE:FF")
@@ -896,7 +896,7 @@ async def test_stale_cleanup_invokes_system_disconnect() -> None:
     proc.wait = AsyncMock(return_value=0)
 
     with (
-        patch.dict(sys.modules, {"bleak": ble_module}),
+        scoped_module("bleak", ble_module),
         patch(
             "asyncio.create_subprocess_exec",
             AsyncMock(return_value=proc),
@@ -920,7 +920,7 @@ async def test_stale_cleanup_survives_missing_bluetoothctl() -> None:
     ble_module.BleakClient = _FakeBleakClient
 
     with (
-        patch.dict(sys.modules, {"bleak": ble_module}),
+        scoped_module("bleak", ble_module),
         patch(
             "asyncio.create_subprocess_exec",
             AsyncMock(side_effect=FileNotFoundError("bluetoothctl")),
@@ -940,7 +940,7 @@ async def test_stale_cleanup_kills_unresponsive_disconnect() -> None:
     proc.kill = MagicMock()
 
     with (
-        patch.dict(sys.modules, {"bleak": ble_module}),
+        scoped_module("bleak", ble_module),
         patch(
             "asyncio.create_subprocess_exec",
             AsyncMock(return_value=proc),

@@ -14,7 +14,6 @@ that matches MEDRE's currently declared MeshCore SDK surface. Covers:
 
 from __future__ import annotations
 
-import sys
 from contextlib import contextmanager
 from typing import Any, Literal
 from unittest.mock import AsyncMock, patch
@@ -24,6 +23,7 @@ from medre_meshcore_tests.helpers.meshcore_session import (
     MockEvent,
     MockEventType,
     build_mock_meshcore_module,
+    scoped_module,
 )
 
 from medre.adapters.meshcore.errors import (
@@ -107,7 +107,7 @@ async def test_serial_constructor_args() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(lambda _pkt: None)
 
@@ -142,7 +142,7 @@ async def test_serial_default_baudrate() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(lambda _pkt: None)
 
@@ -169,7 +169,7 @@ async def test_tcp_constructor_args() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(lambda _pkt: None)
 
@@ -194,7 +194,7 @@ async def test_tcp_default_port_when_none() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(lambda _pkt: None)
 
@@ -219,7 +219,7 @@ async def test_tcp_explicit_port_overrides_default() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(lambda _pkt: None)
 
@@ -248,7 +248,7 @@ async def test_subscriptions_registered() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(lambda _pkt: None)
 
@@ -284,7 +284,7 @@ async def test_sdk_event_payload_forwarded_as_dict() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(callback)
 
@@ -323,7 +323,7 @@ async def test_sdk_event_dict_passthrough() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(callback)
 
@@ -356,7 +356,7 @@ async def test_send_msg_calls_commands() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(lambda _pkt: None)
 
@@ -384,7 +384,7 @@ async def test_send_chan_msg_calls_commands() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(lambda _pkt: None)
 
@@ -416,7 +416,7 @@ async def test_send_msg_sdk_error_raises() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(lambda _pkt: None)
 
@@ -440,7 +440,7 @@ async def test_send_msg_transient_failure_exhausted() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(lambda _pkt: None)
 
@@ -472,7 +472,7 @@ async def test_connect_failure_sets_meshcore_none() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         with pytest.raises(MeshCoreConnectionError, match="Failed to connect"):
             await session.start(lambda _pkt: None)
@@ -505,7 +505,7 @@ async def test_serial_no_response_fails_without_dtr_inversion() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         with pytest.raises(MeshCoreConnectionError, match="No response"):
             await session.start(lambda _pkt: None)
@@ -537,7 +537,7 @@ async def test_serial_connect_exception_releases_partially_open_client() -> None
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         with pytest.raises(MeshCoreConnectionError, match="serial handshake failed"):
             await session.start(lambda _pkt: None)
@@ -567,7 +567,7 @@ async def test_subscription_failure_cleans_up() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         with pytest.raises(
             MeshCoreConnectionError, match="Failed to subscribe to events"
@@ -596,7 +596,7 @@ async def test_connect_failure_clears_callback() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         with pytest.raises(MeshCoreConnectionError):
             await session.start(lambda _pkt: None)
@@ -619,7 +619,7 @@ async def test_stop_twice_no_error() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(lambda _pkt: None)
 
@@ -658,7 +658,7 @@ async def test_ble_constructor_args() -> None:
     with _patch_ble_helpers():
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
         ):
             await session.start(lambda _pkt: None)
 
@@ -685,7 +685,7 @@ async def test_ble_subscriptions_registered() -> None:
     with _patch_ble_helpers():
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
         ):
             await session.start(lambda _pkt: None)
 
@@ -723,7 +723,7 @@ async def test_ble_pin_passed_to_create_ble() -> None:
     with _patch_ble_helpers():
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
         ):
             await session.start(lambda _pkt: None)
 
@@ -752,7 +752,7 @@ async def test_ble_pin_not_passed_when_none() -> None:
     with _patch_ble_helpers():
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
         ):
             await session.start(lambda _pkt: None)
 
@@ -780,7 +780,7 @@ async def test_ble_pin_not_in_diagnostics() -> None:
     with _patch_ble_helpers():
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
         ):
             await session.start(lambda _pkt: None)
 
@@ -820,7 +820,7 @@ async def test_ble_connect_failure_pin_sanitized_from_raised_error() -> None:
     with _patch_ble_helpers():
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
             patch("medre.adapters.meshcore.session.asyncio.sleep", new=AsyncMock()),
         ):
             with pytest.raises(MeshCoreConnectionError) as exc_info:
@@ -853,7 +853,7 @@ async def test_ble_connect_failure_pin_sanitized_from_diagnostics() -> None:
     with _patch_ble_helpers():
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
             patch("medre.adapters.meshcore.session.asyncio.sleep", new=AsyncMock()),
         ):
             with pytest.raises(MeshCoreConnectionError):
@@ -889,7 +889,7 @@ async def test_ble_connect_failure_pin_sanitized_from_logs(caplog: Any) -> None:
     with _patch_ble_helpers():
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
             patch("medre.adapters.meshcore.session.asyncio.sleep", new=AsyncMock()),
             caplog.at_level(logging.DEBUG, logger="medre.adapters.meshcore.session"),
         ):
@@ -920,7 +920,7 @@ async def test_send_msg_returns_message_id_from_payload() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(lambda _pkt: None)
 
@@ -949,7 +949,7 @@ async def test_send_msg_returns_message_id_from_attributes() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(lambda _pkt: None)
 
@@ -974,7 +974,7 @@ async def test_send_chan_msg_returns_none_for_ok() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(lambda _pkt: None)
 
@@ -1000,7 +1000,7 @@ async def test_factory_none_after_sdk_appstart_failure_clears_state() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", new=True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
         pytest.raises(MeshCoreConnectionError, match="No response"),
     ):
         await session.start(lambda _pkt: None)
@@ -1020,7 +1020,7 @@ async def test_factory_exception_does_not_trigger_second_appstart() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", new=True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
         pytest.raises(MeshCoreConnectionError, match="appstart boom"),
     ):
         await session.start(lambda _pkt: None)
@@ -1058,7 +1058,7 @@ async def test_ble_all_attempts_fail_sets_sanitized_last_error() -> None:
     with _patch_ble_helpers():
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", new=True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
             patch("medre.adapters.meshcore.session.asyncio.sleep", new=AsyncMock()),
         ):
             with pytest.raises(MeshCoreConnectionError):
@@ -1084,7 +1084,7 @@ async def test_tcp_create_returns_none_sets_useful_last_error() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", new=True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         with pytest.raises(MeshCoreConnectionError, match="No response.*TCP"):
             await session.start(lambda _pkt: None)
@@ -1115,7 +1115,7 @@ async def test_meshcore_connection_error_not_double_wrapped() -> None:
     with _patch_ble_helpers():
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", new=True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
             patch("medre.adapters.meshcore.session.asyncio.sleep", new=AsyncMock()),
         ):
             with pytest.raises(MeshCoreConnectionError) as exc_info:
@@ -1158,7 +1158,7 @@ async def test_stop_awaits_auto_message_fetching_before_disconnect() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", new=True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(lambda _pkt: None)
 
@@ -1185,7 +1185,7 @@ async def test_stop_auto_fetch_timeout_does_not_block_disconnect() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", new=True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(lambda _pkt: None)
 
@@ -1213,7 +1213,7 @@ async def test_stop_auto_fetch_error_does_not_block_disconnect() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", new=True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(lambda _pkt: None)
 
