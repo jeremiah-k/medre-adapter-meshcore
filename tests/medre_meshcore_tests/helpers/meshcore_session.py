@@ -7,6 +7,8 @@ test_meshcore_session_startup.py and test_meshcore_session_recovery.py.
 from __future__ import annotations
 
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from enum import Enum
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
@@ -82,6 +84,34 @@ def build_mock_meshcore_module() -> tuple[MagicMock, AsyncMock]:
     mock_mc.SerialConnection = MagicMock(return_value=MagicMock())
 
     return mock_mc, instance
+
+
+@contextmanager
+def scoped_module(key: str, fake: object) -> Iterator[None]:
+    """Patch a single ``sys.modules`` key for a deferred-import window.
+
+    ``unittest.mock.patch.dict(sys.modules, ...)`` restores the whole
+    dictionary with ``clear()`` plus ``update(snapshot)`` on exit, which
+    evicts every module first imported inside the window. The session's
+    best-effort stale-BLE helper imports the full bleak and dbus_fast
+    trees inside these windows, and their re-import then leaves the
+    compiled ``dbus_fast.service`` extension bound to the evicted
+    annotations module: bleak's BlueZ advertisement monitor fails the
+    ``type(s) is DBusSignature`` identity check and raises
+    ``ValueError: Annotated D-Bus type must include a DBusSignature
+    annotation``. Restoring only the patched key keeps those module
+    trees resident across the window.
+    """
+    missing = object()
+    previous = sys.modules.get(key, missing)
+    sys.modules[key] = fake
+    try:
+        yield
+    finally:
+        if previous is missing:
+            sys.modules.pop(key, None)
+        else:
+            sys.modules[key] = previous
 
 
 def install_mock_module(mock_mc: MagicMock) -> None:

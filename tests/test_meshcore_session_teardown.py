@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import asyncio
 import gc
-import sys
 import weakref
 from collections.abc import Callable
 from unittest.mock import AsyncMock, Mock, patch
@@ -32,6 +31,7 @@ from medre_meshcore_tests.helpers.meshcore_session import (
     MockEvent,
     MockEventType,
     build_mock_meshcore_module,
+    scoped_module,
 )
 
 from medre.adapters.meshcore.adapter import MeshCoreAdapter
@@ -178,7 +178,7 @@ async def test_stop_clears_message_callback_and_fences_late_sdk_events() -> None
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(callback)
         assert session._message_callback is not None
@@ -215,7 +215,7 @@ async def test_stop_cancelled_mid_await_still_fences_delivery() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(callback)
         stop_task = asyncio.create_task(session.stop())
@@ -269,7 +269,7 @@ async def test_stop_fences_sdk_event_before_cancelled_task_finishes(
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(callback)
         child = asyncio.create_task(parked_on_cancel())

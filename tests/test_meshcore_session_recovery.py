@@ -9,7 +9,6 @@ that matches MEDRE's currently declared MeshCore SDK surface.
 from __future__ import annotations
 
 import logging
-import sys
 from unittest.mock import patch
 
 import pytest
@@ -17,6 +16,7 @@ from medre_meshcore_tests.helpers.meshcore_session import (
     MockEvent,
     MockEventType,
     build_mock_meshcore_module,
+    scoped_module,
 )
 
 from medre.adapters.meshcore.errors import (
@@ -156,7 +156,7 @@ async def test_sdk_no_response_error_is_transient_then_recovers(reason: str) -> 
     session = MeshCoreSession(config, "timeout-event-test")
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", new=True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(lambda _pkt: None)
 
@@ -185,7 +185,7 @@ class TestMockedSDKErrorClassification:
 
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
         ):
             await session.start(lambda _pkt: None)
 
@@ -208,7 +208,7 @@ class TestMockedSDKErrorClassification:
 
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
         ):
             await session.start(lambda _pkt: None)
 
@@ -243,7 +243,7 @@ class TestMockedSDKErrorClassification:
 
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
         ):
             await session.start(lambda _pkt: None)
 
@@ -270,7 +270,7 @@ class TestMockedSDKErrorClassification:
 
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
         ):
             await session.start(lambda _pkt: None)
 
@@ -308,7 +308,7 @@ class TestMockedSDKCallbackNormalization:
 
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
         ):
             await session.start(callback)
 
@@ -337,7 +337,7 @@ class TestMockedSDKCallbackNormalization:
 
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
         ):
             await session.start(callback)
 
@@ -364,7 +364,7 @@ class TestMockedSDKCallbackNormalization:
 
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
         ):
             await session.start(bad_callback)
 
@@ -392,7 +392,7 @@ class TestMockedSDKCallbackNormalization:
 
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
         ):
             await session.start(callback)
 
@@ -444,7 +444,7 @@ class TestSyncCallback:
 
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
         ):
             await session.start(sync_callback)
 
@@ -474,7 +474,7 @@ class TestSyncCallback:
 
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
         ):
             await session.start(sync_callback)
 
@@ -505,7 +505,7 @@ class TestSyncCallback:
 
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
         ):
             await session.start(async_callback)
 
@@ -532,7 +532,7 @@ class TestSyncCallback:
 
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
         ):
             await session.start(bad_sync)
 
@@ -605,7 +605,7 @@ async def test_medre_does_not_duplicate_factory_appstart() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", new=True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(lambda _pkt: None)
 
@@ -622,7 +622,7 @@ async def test_reconnect_recreates_sdk_client_without_direct_appstart() -> None:
 
     with (
         patch("medre.adapters.meshcore.session.HAS_MESHCORE", new=True),
-        patch.dict(sys.modules, {"meshcore": mock_mc}),
+        scoped_module("meshcore", mock_mc),
     ):
         await session.start(lambda _pkt: None)
         initial_factory_calls = mock_mc.MeshCore.create_tcp.await_count
@@ -652,7 +652,7 @@ class TestExpectedAckAsNativeId:
 
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", new=True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
         ):
             await session.start(lambda _pkt: None)
 
@@ -676,7 +676,7 @@ class TestExpectedAckAsNativeId:
 
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", new=True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
         ):
             await session.start(lambda _pkt: None)
 
@@ -702,7 +702,7 @@ class TestExpectedAckAsNativeId:
 
         with (
             patch("medre.adapters.meshcore.session.HAS_MESHCORE", new=True),
-            patch.dict(sys.modules, {"meshcore": mock_mc}),
+            scoped_module("meshcore", mock_mc),
         ):
             await session.start(lambda _pkt: None)
 
