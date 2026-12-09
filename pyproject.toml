@@ -6,10 +6,7 @@ description = "meshcore transport adapter for MEDRE"
 requires-python = ">=3.11"
 classifiers = ["Typing :: Typed"]
 license = "MIT"
-dependencies = [
-  "medre>=0.3.1",
-  'meshcore @ git+https://github.com/jeremiah-k/meshcore_py.git@49fd38f5ceb32fe41a8dbfeb86f5201eb1dc35f1',
-]
+dependencies = ["medre>=0.3.1", "meshcore==2.3.24"]
 
 [project.entry-points."medre.adapters"]
 meshcore = "medre.adapters.meshcore.plugin:adapter_spec"
