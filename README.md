@@ -2,7 +2,7 @@
 
 The MeshCore adapter for MEDRE.
 
-Use the [MeshCore setup guide](https://github.com/jeremiah-k/medre/blob/main/docs/ops/transport-setup/meshcore.md) to prepare and test the connection.
+Use the [MeshCore setup guide](docs/setup.md) to prepare and test the connection.
 
 ## Install
 
@@ -43,7 +43,7 @@ routes: {}
 For BLE, set `ble_address` to the MAC address you recorded during pairing.
 Add another adapter instance, then build routes with guided configuration.
 For every option, environment overrides, and troubleshooting, see the
-[MeshCore setup guide](https://github.com/jeremiah-k/medre/blob/main/docs/ops/transport-setup/meshcore.md).
+[MeshCore setup guide](docs/setup.md).
 
 ## Verify
 
@@ -54,7 +54,7 @@ medre adapters check --config connections.yaml
 ```
 
 The setup guide's
-[Verify](https://github.com/jeremiah-k/medre/blob/main/docs/ops/transport-setup/meshcore.md#verify)
+[Verify](docs/setup.md#verify)
 section shows the config check, a healthy start, health states, and
 reconnecting behavior.
 
@@ -84,8 +84,9 @@ A long-lived MEDRE adapter returns from initial setup in degraded health when
 its configured radio is unavailable. Each complete native connection attempt
 has a 15-second TCP/serial budget or a 45-second BLE budget (including BlueZ
 cleanup and discovery). One session-owned recovery loop then retries with
-exponential backoff and jitter, capped at 30 seconds between attempts, until the
-radio connects or the adapter stops. The SDK's own auto-reconnect stays disabled.
+exponential backoff and jitter — capped at 30 seconds between attempts for TCP
+and serial, 300 seconds for BLE — until the radio connects or the adapter stops.
+The SDK's own auto-reconnect stays disabled.
 Initial unavailability and later disconnects use the same serialized setup path.
 Missing SDKs and invalid configuration still fail explicitly.
 
