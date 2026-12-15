@@ -106,7 +106,10 @@ with `recover_on_failure=True`.
 ## Development
 
 See [contributing](CONTRIBUTING.md) for the shared Trunk quality gate and
-uv-based editable development workflow. Maintainer material — packaging and
-provenance, ownership and imports, offline samples and diagnostics, tests,
+uv-based editable development workflow. Transport internals and live smoke
+procedures live in
+[transport internals](docs/dev/transport-internals.md) and
+[live validation](docs/dev/live-validation.md). Maintainer material — packaging
+and provenance, ownership and imports, offline samples and diagnostics, tests,
 fake smoke sources, coordinated CI, and the adapter contract — lives in
 [adapter maintenance](docs/dev/adapter-maintenance.md).
