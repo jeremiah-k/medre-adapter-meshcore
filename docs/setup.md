@@ -28,7 +28,8 @@ Real connectivity modes are opt-in for live validation only.
 
 #### TCP Connectivity (recommended for testing)
 
-Most MeshCore nodes expose a TCP interface. SDK default port: 4000.
+Most MeshCore nodes expose a TCP interface. The adapter defaults to port 4000,
+the standard MeshCore companion port.
 
 1. Power on the node and connect it to your network.
 2. Find the node's IP address.
@@ -180,9 +181,15 @@ Install the adapter:
 medre adapters install meshcore
 ```
 
-Save a private `connections.yaml` with one real TCP instance. The common case
-needs the connection type and the node host; the default TCP port is shown in
-[Options](#options):
+Create a private `connections.yaml` with one real TCP instance. The guided
+native draft prompts for the connection type and node host offline — no SDK,
+account, or device is contacted — and writes the file:
+
+```bash
+medre config native --transport meshcore --adapter-id meshcore-alpha --output connections.yaml
+```
+
+The equivalent document, saved by hand if preferred:
 
 ```yaml
 adapters:
@@ -193,11 +200,29 @@ adapters:
 routes: {}
 ```
 
-For BLE, set `connection_type: ble` and `ble_address` to the MAC address
-you recorded during pairing (either in YAML or through the environment
-override below). Add another adapter instance, then build routes with
+The default TCP port is shown in [Options](#options). For BLE, answer `ble`
+in the prompts (or set `connection_type: ble` in YAML) and provide the
+`ble_address` MAC recorded during pairing (either in YAML or through the
+environment override below).
+
+A bridge pairs this instance with one other enabled adapter instance, so the
+draft needs a second one before routes can be built. For a provider that
+declares a native draft (the list is in the
 [guided
-configuration](https://github.com/jeremiah-k/medre/blob/main/docs/ops/guided-configuration.md).
+configuration guide](https://github.com/jeremiah-k/medre/blob/main/docs/ops/guided-configuration.md)),
+install it with `medre adapters install PROVIDER` and extend the draft to a
+new file holding both instances:
+
+```bash
+medre config native --transport PROVIDER --adapter-id NEW_ID --config connections.yaml --output connections-next.yaml
+```
+
+`PROVIDER` and `NEW_ID` stand for the second transport and its instance ID
+from that provider's setup guide. For a provider without a native draft, or
+when the file is maintained by hand, add the second provider's connection
+block to the same private file instead. Verify points `medre config bridge`
+at the file holding both instances: `connections-next.yaml` after the guided
+extension, `connections.yaml` when the block was added by hand.
 
 ### Environment Overrides
 
@@ -217,7 +242,15 @@ for the complete override contract.
 
 ## Verify
 
-Check and run the bridge configuration saved by guided configuration:
+Pair the saved MeshCore instance with the other adapter and write the routed
+configuration to a new file (guided configuration walks this prompt by
+prompt):
+
+```bash
+medre config bridge --config connections-next.yaml --output bridge.yaml
+```
+
+Then check, plan, and run the routed configuration:
 
 ```bash
 medre config check --config bridge.yaml
@@ -232,34 +265,37 @@ their connection type are rejected at load — see
 
 ### Health States
 
-| State     | Meaning                                      |
-| --------- | -------------------------------------------- |
-| `unknown` | Adapter has not started, or has been stopped |
-| `healthy` | Adapter started successfully                 |
-| `failed`  | Client exists but start did not complete     |
+| State      | Meaning                                         |
+| ---------- | ----------------------------------------------- |
+| `unknown`  | Adapter has not started, or has been stopped    |
+| `healthy`  | Adapter started and the session is connected    |
+| `degraded` | Adapter started but the session is disconnected |
 
-Intermediate state: reconnecting. The session enters a reconnecting state
-during exponential backoff after unexpected disconnects.
+After an unexpected disconnect the adapter reports `degraded` for as long as
+the session's recovery loop is reconnecting with exponential backoff; when the
+radio connects again, health returns to `healthy`. `reconnecting` and
+`reconnect_attempts` are session diagnostics (exposed through adapter
+diagnostics), not health states, and this adapter never reports `failed`.
 
 ## Options
 
-| Key                             | Default    | What it changes                                                                                   | When to touch it                                            |
-| ------------------------------- | ---------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `port`                          | SDK (4000) | TCP port of the node interface                                                                    | Non-default node port                                       |
-| `serial_port`                   | unset      | Serial device path (required for `serial`)                                                        | Serial connections                                          |
-| `serial_baudrate`               | `115200`   | Baud rate for serial connections                                                                  | Boards that do not accept 115200                            |
-| `ble_address`                   | unset      | BLE MAC address (required for `ble`)                                                              | BLE connections                                             |
-| `ble_pin`                       | unset      | BLE pairing PIN for programmatic pairing; sensitive                                               | Headless hosts where `bluetoothctl` pairing is not feasible |
-| `identity`                      | unset      | MeshCore node identity string (e.g. a node name)                                                  | When the node distinguishes identities                      |
-| `pubkey`                        | unset      | Expected node public key as a hex string; validated, not yet enforced as a pin                    | Recording the expected companion node key                   |
-| `node_config`                   | empty      | Opaque node-specific settings; secret keys are rejected                                           | Node-specific tuning only                                   |
-| `default_channel`               | `0`        | Channel used for outbound channel messages                                                        | Routing on a non-zero channel                               |
-| `message_delay_seconds`         | `0.5`      | Minimum spacing between outbound messages                                                         | Congested networks                                          |
-| `max_text_bytes`                | `160`      | UTF-8 byte budget for rendered outbound text; firmware prefix overhead reduces group text further | Longer payloads                                             |
-| `max_text_parts`                | `1`        | Number of text parts a rendered message may use (opt in 2–128)                                    | Multi-part delivery                                         |
-| `max_pending_ingress_callbacks` | `100`      | Bound on inbound publication tasks staged from the SDK callback before producer pressure          | Sustained ingress bursts; default is provisional            |
-| `origin_label`                  | empty      | Prefix identifying this origin on the other side                                                  | Labeling in mixed bridges                                   |
-| `relay_prefix`                  | unset      | Custom rendering template for relayed text                                                        | Custom presentation                                         |
+| Key                             | Default  | What it changes                                                                                   | When to touch it                                            |
+| ------------------------------- | -------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `port`                          | `4000`   | TCP port of the node interface                                                                    | Non-default node port                                       |
+| `serial_port`                   | unset    | Serial device path (required for `serial`)                                                        | Serial connections                                          |
+| `serial_baudrate`               | `115200` | Baud rate for serial connections                                                                  | Boards that do not accept 115200                            |
+| `ble_address`                   | unset    | BLE MAC address (required for `ble`)                                                              | BLE connections                                             |
+| `ble_pin`                       | unset    | BLE pairing PIN for programmatic pairing; sensitive                                               | Headless hosts where `bluetoothctl` pairing is not feasible |
+| `identity`                      | unset    | MeshCore node identity string (e.g. a node name)                                                  | When the node distinguishes identities                      |
+| `pubkey`                        | unset    | Expected node public key as a hex string; validated, not yet enforced as a pin                    | Recording the expected companion node key                   |
+| `node_config`                   | empty    | Opaque node-specific settings; secret keys are rejected                                           | Node-specific tuning only                                   |
+| `default_channel`               | `0`      | Channel used for outbound channel messages                                                        | Routing on a non-zero channel                               |
+| `message_delay_seconds`         | `0.5`    | Minimum spacing between outbound messages                                                         | Congested networks                                          |
+| `max_text_bytes`                | `160`    | UTF-8 byte budget for rendered outbound text; firmware prefix overhead reduces group text further | Longer payloads                                             |
+| `max_text_parts`                | `1`      | Number of text parts a rendered message may use (opt in 2–128)                                    | Multi-part delivery                                         |
+| `max_pending_ingress_callbacks` | `100`    | Bound on inbound publication tasks staged from the SDK callback before producer pressure          | Sustained ingress bursts; default is provisional            |
+| `origin_label`                  | empty    | Prefix identifying this origin on the other side                                                  | Labeling in mixed bridges                                   |
+| `relay_prefix`                  | unset    | Custom rendering template for relayed text                                                        | Custom presentation                                         |
 
 With `relay_prefix` unset (the default), outbound text composes source-aware
 attribution: `[{origin_code}] {sender5}/{origin_label}: ` for known
