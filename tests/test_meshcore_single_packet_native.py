@@ -12,6 +12,10 @@ from medre.core.engine.pipeline.radio_delivery import deliver_radio_plan
 from medre.core.events import DeliveryAttemptProvenance
 from medre.core.rendering.renderer import RenderingContext
 from medre.core.storage.sqlite.storage import SQLiteStorage
+from medre_meshcore_tests.helpers.async_utils import (
+    wait_for_native_send,
+    wait_until,
+)
 from medre_meshcore_tests.helpers.meshcore_local_node import LocalMeshCoreNode
 from medre_meshcore_tests.helpers.radio_event import radio_event as event
 from medre_meshcore_tests.helpers.storage_outbox import (
@@ -85,11 +89,15 @@ async def test_native_single_packet_checkpoint_survives_restart(tmp_path, outcom
                 ),
             )
             await session.start(lambda _payload: None)
+            # The receive pump's first fetch round holds the send lock for
+            # the session's fetch-round window; park the pump first so the
+            # delivery task's native send is never queued behind it.
+            assert await wait_until(lambda: session._pump_parked, timeout=10.0)
             session._meshcore.default_timeout = 0.1
             task = asyncio.create_task(
                 deliver_radio_plan(storage, result, "owner", adapter.deliver)
             )
-            await asyncio.wait_for(node.send_seen.wait(), timeout=2)
+            await wait_for_native_send(node.send_seen, task)
             submitting = await storage.get_radio_attempt_snapshot(item.outbox_id, 1)
             assert submitting["parts"][0]["state"] in {
                 "submitting",

@@ -40,6 +40,60 @@ async def wait_until(
         await asyncio.sleep(min(interval, remaining))
 
 
+async def wait_for_native_send(
+    send_seen: asyncio.Event,
+    task: asyncio.Task[Any],
+    *,
+    timeout: float = 15.0,
+) -> None:
+    """Wait until *task*'s native send reaches the endpoint, failing fast.
+
+    Returns as soon as *send_seen* is set — the send task may still be
+    running, and its outcome remains the caller's to await. If *task*
+    settles before the send is seen, its outcome surfaces immediately:
+    an exception propagates unchanged, a cancellation or a completion
+    without a send command raises an assertion that names what the task
+    did. A bare ``send_seen.wait()`` timeout would instead mask the
+    task's real failure behind an opaque timeout, and a guard equal to
+    the session's fetch-round window would race the receive pump for the
+    lock, so the default guard is generous and the timeout failure names
+    the task state for diagnosis.
+
+    The internal waiter is always cancelled and reaped: no pending task
+    leaks past the call.
+    """
+    send_wait = asyncio.ensure_future(send_seen.wait())
+    try:
+        done, _pending = await asyncio.wait(
+            (send_wait, task),
+            timeout=timeout,
+            return_when=asyncio.FIRST_COMPLETED,
+        )
+        if send_wait in done:
+            return
+        if task in done:
+            if task.cancelled():
+                raise AssertionError(
+                    "native send task was cancelled before the endpoint "
+                    "saw the send command"
+                )
+            exc = task.exception()
+            if exc is not None:
+                raise exc
+            raise AssertionError(
+                "native send task finished without the endpoint seeing a "
+                f"send command: {task.result()!r}"
+            )
+        raise TimeoutError(
+            f"neither send_seen ({send_seen!r}) nor the send task settled "
+            f"within {timeout}s; task state: {task!r}"
+        )
+    finally:
+        send_wait.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await send_wait
+
+
 def _retrieve_task_result(task: asyncio.Future[Any]) -> None:
     """Retrieve a finished task's outcome so the loop logs no stray warning."""
     with contextlib.suppress(asyncio.CancelledError):

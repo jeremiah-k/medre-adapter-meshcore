@@ -8,7 +8,10 @@ from dataclasses import replace
 from typing import Any
 
 import pytest
-from medre_meshcore_tests.helpers.async_utils import wait_until
+from medre_meshcore_tests.helpers.async_utils import (
+    wait_for_native_send,
+    wait_until,
+)
 from medre_meshcore_tests.helpers.meshcore_local_node import (
     LocalMeshCoreNode,
     channel_message_payload,
@@ -242,7 +245,7 @@ async def test_real_sdk_stalled_send_is_cancellable() -> None:
         session = _session(node)
         await session.start(lambda _payload: None)
         task = asyncio.create_task(session.send_text("001122334455", "stalled"))
-        await asyncio.wait_for(node.send_seen.wait(), timeout=2.0)
+        await wait_for_native_send(node.send_seen, task)
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
             await task
@@ -253,6 +256,10 @@ async def test_real_sdk_send_lock_applies_backpressure() -> None:
     async with LocalMeshCoreNode(hold_sends=True) as node:
         session = _session(node)
         await session.start(lambda _payload: None)
+        # The receive pump's first fetch round holds the send lock for the
+        # session's fetch-round window; park the pump first so the first
+        # send is never queued behind it.
+        assert await wait_until(lambda: session._pump_parked, timeout=10.0)
 
         first = asyncio.create_task(session.send_text("001122334455", "first"))
         first_receipt = await asyncio.wait_for(node.next_send_receipt(), timeout=2.0)
