@@ -232,14 +232,17 @@ their connection type are rejected at load — see
 
 ### Health States
 
-| State     | Meaning                                      |
-| --------- | -------------------------------------------- |
-| `unknown` | Adapter has not started, or has been stopped |
-| `healthy` | Adapter started successfully                 |
-| `failed`  | Client exists but start did not complete     |
+| State      | Meaning                                         |
+| ---------- | ----------------------------------------------- |
+| `unknown`  | Adapter has not started, or has been stopped    |
+| `healthy`  | Adapter started and the session is connected    |
+| `degraded` | Adapter started but the session is disconnected |
 
-Intermediate state: reconnecting. The session enters a reconnecting state
-during exponential backoff after unexpected disconnects.
+After an unexpected disconnect the adapter reports `degraded` for as long as
+the session's recovery loop is reconnecting with exponential backoff; when the
+radio connects again, health returns to `healthy`. `reconnecting` and
+`reconnect_attempts` are session diagnostics (exposed through adapter
+diagnostics), not health states, and this adapter never reports `failed`.
 
 ## Options
 
