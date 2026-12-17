@@ -1,0 +1,26 @@
+runtime:
+  name: meshcore-bitchat
+
+storage:
+  backend: sqlite
+
+adapters:
+  meshcore:
+    meshcore_radio:
+      connection_type: tcp
+      host: 192.168.1.100
+      origin_label: MeshCore
+  bitchat:
+    nearby:
+      connection_type: subprocess
+      backend_command: [/opt/litchat/litchat, --headless-mesh]
+
+routes:
+  meshcore_bitchat:
+    source_adapters: [meshcore_radio]
+    dest_adapters: [nearby]
+    source_channel: "0"
+    dest_channel: "#mesh"
+    directionality: bidirectional
+    policy:
+      allowed_event_types: [message.created, message.text]

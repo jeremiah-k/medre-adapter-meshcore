@@ -223,6 +223,9 @@ when the file is maintained by hand, add the second provider's connection
 block to the same private file instead. Verify points `medre config bridge`
 at the file holding both instances: `connections-next.yaml` after the guided
 extension, `connections.yaml` when the block was added by hand.
+For complete bridge templates pairing MeshCore with Meshtastic, Bitchat,
+LXMF, Matrix, SimpleX Chat, Chatmail, and XMPP, see
+[examples/README.md](../examples/README.md).
 
 ### Environment Overrides
 
