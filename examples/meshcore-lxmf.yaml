@@ -1,0 +1,27 @@
+runtime:
+  name: meshcore-lxmf
+
+storage:
+  backend: sqlite
+
+adapters:
+  meshcore:
+    meshcore_radio:
+      connection_type: tcp
+      host: 192.168.1.100
+      origin_label: MeshCore
+  lxmf:
+    lxmf_relay:
+      connection_type: reticulum
+      storage_path: /private/medre/lxmf/relay
+      origin_label: LXMF
+
+routes:
+  meshcore_lxmf:
+    source_adapters: [meshcore_radio]
+    dest_adapters: [lxmf_relay]
+    source_channel: "0"
+    dest_channel: "0123456789abcdef0123456789abcdef"
+    directionality: bidirectional
+    policy:
+      allowed_event_types: [message.created, message.text]

@@ -42,6 +42,9 @@ routes: {}
 
 For BLE, set `ble_address` to the MAC address you recorded during pairing.
 Add another adapter instance, then build routes with guided configuration.
+Ready-made bridge templates that pair MeshCore with Meshtastic, Bitchat,
+LXMF, Matrix, SimpleX Chat, Chatmail, and XMPP live in
+[examples/README.md](examples/README.md).
 For every option, environment overrides, and troubleshooting, see the
 [MeshCore setup guide](docs/setup.md).
 
