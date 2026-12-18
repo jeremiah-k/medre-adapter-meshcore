@@ -64,17 +64,21 @@ reconnecting behavior.
 ## Text budgets and delivery behavior
 
 MeshCore group messages have a 160-byte firmware text limit including the
-firmware's `<device name>: ` prefix. MEDRE reserves that space, uses a conservative
-127-byte budget before the device name is known, and refreshes the effective
-budget from the live handshake. `max_text_bytes` (default 160) is an operator
-upper bound. Rendering truncates safely at UTF-8 boundaries and records that
-fact; native sends that bypass this budget fail permanently before SDK I/O.
+firmware's `<device name>: ` prefix. MEDRE reserves that space, uses a
+conservative 127-byte budget before the device name is known, and refreshes
+the effective budget from the live handshake.
 
-All core-rendered native messages use the durable packet grant, including short
-and clipped single packets. A timeout, disconnect or cancellation after submission
-retains uncertainty and does not trigger an internal resend. Empty native wire
-text is rejected before dispatch. Direct session calls keep their legacy retry
-policy and do not provide this guarantee. See [guarded native text](docs/spec/multipart-text.md).
+`max_text_bytes` (default 160) is an operator upper bound. Rendering truncates
+safely at UTF-8 boundaries and records that fact; native sends that bypass
+this budget fail permanently before SDK I/O.
+
+All core-rendered native messages use the durable packet grant, including
+short and clipped single packets. A timeout, disconnect or cancellation after
+submission retains uncertainty and does not trigger an internal resend.
+
+Empty native wire text is rejected before dispatch. Direct session calls keep
+their legacy retry policy and do not provide this guarantee. See
+[guarded native text](docs/spec/multipart-text.md).
 
 Replies and threads relay as inline fallback text. They do not emit native
 reply/thread operations. Delivery evidence identifies `fallback_text`;
@@ -84,23 +88,29 @@ Fake adapters expose the same planning capabilities as their health reports.
 ## Offline startup and recovery
 
 A long-lived MEDRE adapter returns from initial setup in degraded health when
-its configured radio is unavailable. Each complete native connection attempt
-has a 15-second TCP/serial budget or a 45-second BLE budget (including BlueZ
-cleanup and discovery). One session-owned recovery loop then retries with
-exponential backoff and jitter — capped at 30 seconds between attempts for TCP
-and serial, 300 seconds for BLE — until the radio connects or the adapter stops.
-The SDK's own auto-reconnect stays disabled.
-Initial unavailability and later disconnects use the same serialized setup path.
-Missing SDKs and invalid configuration still fail explicitly.
+its configured radio is unavailable.
 
-A disconnected started session reports transient send failure before any native
-handoff. MEDRE owns delivery retries and their configured limits; connection
-recovery does not guarantee unlimited message retention or native delivery.
+Each complete native connection attempt has a 15-second TCP/serial budget or
+a 45-second BLE budget (including BlueZ cleanup and discovery). One
+session-owned recovery loop then retries with exponential backoff and jitter —
+capped at 30 seconds between attempts for TCP and serial, 300 seconds for
+BLE — until the radio connects or the adapter stops.
+
+The SDK's own auto-reconnect stays disabled. Initial unavailability and later
+disconnects use the same serialized setup path. Missing SDKs and invalid
+configuration still fail explicitly.
+
+A disconnected started session reports transient send failure before any
+native handoff. MEDRE owns delivery retries and their configured limits;
+connection recovery does not guarantee unlimited message retention or native
+delivery.
+
 Stopping the adapter cancels recovery before native teardown. Session stop
 clears the inbound callback before its first await, so inbound delivery ends
-when stop begins, even if the stop is cancelled mid-teardown. Native
-cancellation still depends on the pinned SDK and driver cooperating; this is
-not a process isolation boundary.
+when stop begins, even if the stop is cancelled mid-teardown.
+
+Native cancellation still depends on the pinned SDK and driver cooperating;
+this is not a process isolation boundary.
 
 Direct one-shot `MeshCoreSession.start()` callers retain strict connection
 failure by default; the production adapter explicitly requests degraded startup
