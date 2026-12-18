@@ -7,11 +7,14 @@ adapter pair, validated with `medre config check` and `medre routes plan`.
 
 Copy a template, replace the placeholder hosts, rooms, channels, and IDs
 with your own values, then run the two check commands before
-`medre run --config <file>`. No template contains credentials or tokens.
-Supply credentials through environment overrides
-(`MEDRE_ADAPTER__<TOKEN>__<FIELD>`) or the setup commands in the
-[setup guide](../docs/setup.md); see also the main
-[README](../README.md). Partner adapter repositories:
+`medre run --config <file>`.
+
+No template contains credentials or tokens. Supply credentials through
+environment overrides (`MEDRE_ADAPTER__<TOKEN>__<FIELD>`) or the setup
+commands in the [setup guide](../docs/setup.md); see also the main
+[README](../README.md).
+
+Partner adapter repositories:
 [Meshtastic](https://github.com/jeremiah-k/medre-adapter-meshtastic),
 [Bitchat](https://github.com/jeremiah-k/medre-adapter-bitchat),
 [LXMF](https://github.com/jeremiah-k/medre-adapter-lxmf),
