@@ -25,6 +25,8 @@ Partner adapter repositories:
 
 Pick a template by the transports you want to join:
 
+## Pick a template by the transports you want to join
+
 - Bridge the radio to another LoRa mesh or off-grid transport: start with a
   one-to-one mesh pairing below.
 - Bridge the radio to a privacy-focused or FOSS chat platform: pick a chat
