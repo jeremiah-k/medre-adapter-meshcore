@@ -1,6 +1,6 @@
 # medre-adapter-meshcore
 
-The MeshCore adapter for MEDRE.
+The MeshCore adapter for [MEDRE](https://github.com/jeremiah-k/medre).
 
 Use the [MeshCore setup guide](docs/setup.md) to prepare and test the connection.
 
