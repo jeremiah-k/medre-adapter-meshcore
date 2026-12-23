@@ -23,8 +23,6 @@ Partner adapter repositories:
 [Chatmail](https://github.com/jeremiah-k/medre-adapter-chatmail),
 [XMPP](https://github.com/jeremiah-k/medre-adapter-xmpp).
 
-Pick a template by the transports you want to join:
-
 ## Pick a template by the transports you want to join
 
 - Bridge the radio to another LoRa mesh or off-grid transport: start with a

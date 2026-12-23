@@ -2,6 +2,9 @@
 
 Setting up and running the MEDRE MeshCore adapter against a real radio node.
 
+Ready-made bridge configurations that pair this adapter with other transports
+are in the [configuration examples](../examples/README.md).
+
 Install MEDRE and this adapter in the same environment first — see
 [Install](../README.md#install). The adapter's pinned MeshCore SDK installs
 with it. For fake smoke, guided route creation, and alternative installation
