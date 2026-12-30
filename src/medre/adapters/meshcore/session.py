@@ -809,7 +809,9 @@ class MeshCoreSession:
             "transient_delivery_failures": self._diag.transient_delivery_failures,
             "permanent_delivery_failures": self._diag.permanent_delivery_failures,
             "device_name": name,
-            "effective_max_text_bytes": self.group_text_budget,
+            "effective_max_text_bytes": group_text_budget(
+                self._config.max_text_bytes, name
+            ),
             "public_key_prefix": prefix,
             "radio_freq": frequency,
             "mode": self._config.connection_type,
