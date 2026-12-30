@@ -178,6 +178,7 @@ async def test_send_appstart_executes_once_on_initial_and_sdk_reconnect_paths() 
     root, events, _, _ = _load_sdk()
     timeline: list[str] = []
     appstart_calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
+    device_query_calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
 
     async def _dispatcher_start() -> None:
         timeline.append("dispatcher.start")
@@ -196,6 +197,14 @@ async def test_send_appstart_executes_once_on_initial_and_sdk_reconnect_paths() 
         timeline.append("send_appstart")
         return SimpleNamespace(type=events.EventType.SELF_INFO)
 
+    async def _send_device_query(*args: object, **kwargs: object) -> object:
+        # The pinned SDK sends DEVICE_QUERY after APP_START on both connect
+        # and reconnect so the firmware reports the protocol version for V3
+        # frames.  Record its shape the same way as APP_START.
+        device_query_calls.append((args, kwargs))
+        timeline.append("send_device_query")
+        return SimpleNamespace(type=events.EventType.DEVICE_INFO)
+
     client = object.__new__(root.MeshCore)
     client.dispatcher = SimpleNamespace(
         start=AsyncMock(side_effect=_dispatcher_start),
@@ -203,9 +212,11 @@ async def test_send_appstart_executes_once_on_initial_and_sdk_reconnect_paths() 
     )
     client.connection_manager = SimpleNamespace(
         connect=AsyncMock(side_effect=_connection_connect),
+        disconnect=AsyncMock(),
     )
     client.commands = SimpleNamespace(
         send_appstart=AsyncMock(side_effect=_send_appstart),
+        send_device_query=AsyncMock(side_effect=_send_device_query),
     )
 
     await client.connect()
@@ -215,19 +226,30 @@ async def test_send_appstart_executes_once_on_initial_and_sdk_reconnect_paths() 
         "dispatcher.start",
         "connection.connect",
         "send_appstart",
+        "send_device_query",
         "send_appstart",
+        "send_device_query",
     ]
     assert client.connection_manager.connect.await_count == 1
     assert client.commands.send_appstart.await_count == 2
+    assert client.commands.send_device_query.await_count == 2
 
-    # The SDK's own connect/reconnect code must call ``send_appstart`` with a
-    # shape the real command method accepts; otherwise production would raise
-    # ``TypeError`` during the APP_START handshake.
+    # The SDK's own connect/reconnect code must call ``send_appstart`` and
+    # ``send_device_query`` with shapes the real command methods accept;
+    # otherwise production would raise ``TypeError`` during the handshake.
     commands = import_module("meshcore.commands")
     real_send_appstart = inspect.signature(commands.CommandHandler.send_appstart)
+    real_send_device_query = inspect.signature(
+        commands.CommandHandler.send_device_query
+    )
     assert appstart_calls, "expected the SDK to perform APP_START handshakes"
     for args, kwargs in appstart_calls:
         real_send_appstart.bind(object(), *args, **kwargs)
+    assert (
+        device_query_calls
+    ), "expected the SDK to send DEVICE_QUERY after each handshake"
+    for args, kwargs in device_query_calls:
+        real_send_device_query.bind(object(), *args, **kwargs)
 
 
 @pytest.mark.parametrize(
