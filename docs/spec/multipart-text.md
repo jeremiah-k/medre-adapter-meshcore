@@ -57,6 +57,17 @@ Every part's acceptance must commit before core reports aggregate local handoff.
 A multipart aggregate MUST NOT select one native ID as a whole-message reply
 mapping, and local transport acceptance MUST NOT imply RF recipient delivery.
 
+## Handshake-derived payload budget
+
+Before the handshake device name is known, the group payload budget is
+`min(max_text_bytes, 127)`, reserving the 31-byte advertised-name maximum and
+the `": "` separator. Once self-info announces the device name, the budget is
+`min(max_text_bytes, 160 - UTF-8 name bytes - 2)`. A device-name change updates
+the planning capability; when the effective budget changes, the session
+notifies the adapter so its health report carries the new capability.
+Diagnostics expose the effective value as `effective_max_text_bytes`. A
+zero-byte budget still fails before dispatch.
+
 This path requires the coordinated core radio handoff contract. The package
 version remains 0.1.0; production source installation MUST pair qualified core
 and provider commits. Deterministic tests exercise the actual adapter/session

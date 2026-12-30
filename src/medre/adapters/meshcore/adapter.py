@@ -454,6 +454,9 @@ class MeshCoreAdapter(AdapterContract):
                 return self._on_message(packet)
             return None
 
+        def self_info_changed() -> None:
+            self._report_native_health(health_epoch)
+
         async def wait_for_receive_capacity() -> None:
             # The pump reserves its admission slot here, before issuing the
             # fetch: the node pops destructively, so its slot must already
@@ -483,6 +486,7 @@ class MeshCoreAdapter(AdapterContract):
                 platform=self.platform,
                 logger=ctx.logger,
                 on_connection_change=lambda _: self._report_native_health(health_epoch),
+                on_self_info_change=self_info_changed,
                 wait_for_receive_capacity=wait_for_receive_capacity,
                 release_receive_permit=lambda: self._release_fetch_permit(
                     admission_epoch
@@ -1544,6 +1548,29 @@ class MeshCoreAdapter(AdapterContract):
         No secrets, private keys, or raw SDK internals are exposed.
         All values are guaranteed to be JSON-safe primitives.
         """
+        if self._session is not None:
+            session_diag = sanitize_diagnostic_mapping(self._session.diagnostics())
+        else:
+            session_diag = {
+                "connected": False,
+                "reconnecting": False,
+                "reconnect_attempts": 0,
+                "last_message_time": None,
+                "last_error": None,
+                "transient_delivery_failures": 0,
+                "permanent_delivery_failures": 0,
+                "device_name": None,
+                "effective_max_text_bytes": group_text_budget(
+                    self._config.max_text_bytes
+                ),
+                "public_key_prefix": None,
+                "radio_freq": None,
+                "mode": self._config.connection_type,
+                "sdk_suggested_timeouts_used": 0,
+                "sdk_contact_timeout_count": 0,
+                "known_contact_count": 0,
+                "last_contact_update_time": None,
+            }
         base: dict[str, Any] = {
             "adapter_id": self.adapter_id,
             "platform": self.platform,
@@ -1551,6 +1578,9 @@ class MeshCoreAdapter(AdapterContract):
             "mode": self._config.connection_type,
             "health": self._last_health,
             "health_lifecycle_epoch": self._health_lifecycle_epoch,
+            "effective_max_text_bytes": session_diag.get(
+                "effective_max_text_bytes", self._capabilities.max_text_bytes
+            ),
             "classifier_packets_seen": self._classifier_packets_seen,
             "classifier_packets_relayed": self._classifier_packets_relayed,
             "classifier_packets_ignored": self._classifier_packets_ignored,
@@ -1575,26 +1605,7 @@ class MeshCoreAdapter(AdapterContract):
             "prestart_flushed": self._prestart_flushed_count,
             "prestart_overflow_dropped": self._prestart_overflow_dropped_count,
         }
-        if self._session is not None:
-            base["session"] = sanitize_diagnostic_mapping(self._session.diagnostics())
-        else:
-            base["session"] = {
-                "connected": False,
-                "reconnecting": False,
-                "reconnect_attempts": 0,
-                "last_message_time": None,
-                "last_error": None,
-                "transient_delivery_failures": 0,
-                "permanent_delivery_failures": 0,
-                "device_name": None,
-                "public_key_prefix": None,
-                "radio_freq": None,
-                "mode": self._config.connection_type,
-                "sdk_suggested_timeouts_used": 0,
-                "sdk_contact_timeout_count": 0,
-                "known_contact_count": 0,
-                "last_contact_update_time": None,
-            }
+        base["session"] = session_diag
         return base
 
     # -- Startup info -------------------------------------------------------
