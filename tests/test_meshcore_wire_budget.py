@@ -32,6 +32,59 @@ async def test_current_device_name_controls_planning_budget():
     assert adapter._capabilities.max_text_bytes == 127
 
 
+def test_diagnostics_exposes_effective_budget_across_handshake():
+    """Operators see the conservative and negotiated budget at every boundary."""
+    config = MeshCoreConfig(adapter_id="mc", message_delay_seconds=0)
+    adapter = MeshCoreAdapter(config)
+    assert adapter.diagnostics()["effective_max_text_bytes"] == 127
+    assert adapter.diagnostics()["session"]["effective_max_text_bytes"] == 127
+    session = MeshCoreSession(config, adapter_id="mc")
+    adapter._session = session
+    assert session.diagnostics()["effective_max_text_bytes"] == 127
+    session._capture_self_info({"name": "MEDRE-MC-A"})
+    assert session.diagnostics()["effective_max_text_bytes"] == 148
+    assert adapter.diagnostics()["effective_max_text_bytes"] == 148
+    assert adapter.diagnostics()["session"]["effective_max_text_bytes"] == 148
+
+
+def test_payload_budget_notification_only_on_effective_change_and_contains_errors():
+    """Budget changes notify once; observer failures cannot break self-info."""
+    calls: list[int] = []
+    session = MeshCoreSession(
+        MeshCoreConfig(adapter_id="mc", message_delay_seconds=0),
+        adapter_id="mc",
+        on_self_info_change=lambda: calls.append(1),
+    )
+    session._capture_self_info({"name": "X" * 31})
+    assert calls == []
+    session._capture_self_info({"name": "MEDRE-MC-A"})
+    assert calls == [1]
+    session._capture_self_info({"name": "MEDRE-MC-A", "public_key": "aa" * 16})
+    assert calls == [1]
+    session._capture_self_info({"name": "Y"})
+    assert calls == [1, 1]
+
+    failing = MeshCoreSession(
+        MeshCoreConfig(adapter_id="mc", message_delay_seconds=0),
+        adapter_id="mc",
+        on_self_info_change=lambda: (_ for _ in ()).throw(RuntimeError("sink failed")),
+    )
+    failing._capture_self_info({"name": "MEDRE-MC-A"})
+    assert failing.group_text_budget == 148
+
+
+def test_fake_diagnostics_exposes_effective_budget():
+    from medre.adapters.fakes.meshcore import FakeMeshCoreAdapter
+
+    assert FakeMeshCoreAdapter().diagnostics()["effective_max_text_bytes"] == 127
+    assert (
+        FakeMeshCoreAdapter(
+            MeshCoreConfig(adapter_id="fake", max_text_bytes=50)
+        ).diagnostics()["effective_max_text_bytes"]
+        == 50
+    )
+
+
 async def test_oversize_group_send_fails_permanently_before_sdk_or_retry():
     session = MeshCoreSession(
         MeshCoreConfig(adapter_id="mc", message_delay_seconds=0), adapter_id="mc"

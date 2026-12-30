@@ -66,7 +66,9 @@ reconnecting behavior.
 MeshCore group messages have a 160-byte firmware text limit including the
 firmware's `<device name>: ` prefix. MEDRE reserves that space, uses a
 conservative 127-byte budget before the device name is known, and refreshes
-the effective budget from the live handshake.
+the effective budget from the live handshake. The negotiated budget is exposed
+as `effective_max_text_bytes` in diagnostics, and a device-name change that
+changes the budget refreshes the adapter's health report.
 
 `max_text_bytes` (default 160) is an operator upper bound. Rendering truncates
 safely at UTF-8 boundaries and records that fact; native sends that bypass

@@ -337,6 +337,7 @@ class MeshCoreSession:
         *,
         logger: logging.Logger | None = None,
         on_connection_change: Callable[[bool], None] | None = None,
+        on_self_info_change: Callable[[], None] | None = None,
         wait_for_receive_capacity: Callable[[], Awaitable[None]] | None = None,
         release_receive_permit: Callable[[], None] | None = None,
         receive_permit_ready: Callable[[], bool] | None = None,
@@ -358,6 +359,7 @@ class MeshCoreSession:
         # Inbound callback set via start().
         self._message_callback: MessageCallback | None = None
         self._on_connection_change = on_connection_change
+        self._on_self_info_change = on_self_info_change
         self._wait_for_receive_capacity = wait_for_receive_capacity
         # Adapter-side release of the pump's inbound-capacity permit. The
         # pump holds at most one permit from before a fetch until the
@@ -807,6 +809,7 @@ class MeshCoreSession:
             "transient_delivery_failures": self._diag.transient_delivery_failures,
             "permanent_delivery_failures": self._diag.permanent_delivery_failures,
             "device_name": name,
+            "effective_max_text_bytes": self.group_text_budget,
             "public_key_prefix": prefix,
             "radio_freq": frequency,
             "mode": self._config.connection_type,
@@ -2032,6 +2035,7 @@ class MeshCoreSession:
 
         # Build a complete replacement before publishing it. Partial payloads
         # clear unavailable facts instead of merging different announcements.
+        previous_name, _, _ = self.self_info_snapshot()
         name_value = payload.get("name") if payload is not None else None
         name = name_value if isinstance(name_value, str) else None
 
@@ -2059,6 +2063,24 @@ class MeshCoreSession:
                 if math.isfinite(f) and f > 0.0:
                     frequency = f
         self._set_self_info(name, prefix, frequency)
+        previous_budget = group_text_budget(self._config.max_text_bytes, previous_name)
+        current_budget = group_text_budget(self._config.max_text_bytes, name)
+        if current_budget != previous_budget:
+            self._notify_self_info_change()
+
+    def _notify_self_info_change(self) -> None:
+        """Report a changed handshake-derived payload budget without raising."""
+        callback = self._on_self_info_change
+        if callback is None:
+            return
+        try:
+            callback()
+        except Exception as exc:
+            self._logger.warning(
+                "MeshCoreSession %s: self-info notification failed (%s)",
+                self._adapter_id,
+                type(exc).__name__,
+            )
 
     async def _unsubscribe_all(self) -> None:
         """Unsubscribe all registered callbacks."""

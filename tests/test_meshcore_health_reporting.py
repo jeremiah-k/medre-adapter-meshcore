@@ -79,5 +79,46 @@ async def test_failed_diagnostic_sink_does_not_fail_native_start():
         assert (await adapter.health_check()).health == "healthy"
         adapter._session._set_connected(False)
         assert (await adapter.health_check()).health == "degraded"
+        adapter._session._capture_self_info({"name": "MEDRE-MC-A"})
+        assert (await adapter.health_check()).capabilities.max_text_bytes == 148
+    finally:
+        await adapter.stop()
+
+
+async def test_self_info_change_refreshes_capability_report():
+    """A rename refreshes the reported payload budget only when it changes."""
+    reports = []
+    adapter = MeshCoreAdapter(MeshCoreConfig(adapter_id="mc", connection_type="fake"))
+    try:
+        await adapter.start(context(reports))
+        assert reports[-1].capabilities.max_text_bytes == 127
+        assert adapter.diagnostics()["effective_max_text_bytes"] == 127
+        session = adapter._session
+        session._capture_self_info({"name": "MEDRE-MC-A"})
+        assert reports[-1].capabilities.max_text_bytes == 148
+        assert adapter.diagnostics()["effective_max_text_bytes"] == 148
+        assert adapter.diagnostics()["session"]["effective_max_text_bytes"] == 148
+        before = len(reports)
+        session._capture_self_info({"name": "MEDRE-MC-A", "freq": 868.0})
+        assert len(reports) == before
+        session._capture_self_info({"name": "X" * 31})
+        assert len(reports) == before + 1
+        assert reports[-1].capabilities.max_text_bytes == 127
+    finally:
+        await adapter.stop()
+
+
+async def test_retired_self_info_callback_cannot_report_for_restarted_adapter():
+    """A stopped session's self-info callback cannot report for a newer lifetime."""
+    reports = []
+    adapter = MeshCoreAdapter(MeshCoreConfig(adapter_id="mc", connection_type="fake"))
+    await adapter.start(context(reports))
+    old_capture = adapter._session._capture_self_info
+    await adapter.stop()
+    try:
+        await adapter.start(context(reports))
+        before = len(reports)
+        old_capture({"name": "Retired"})
+        assert len(reports) == before
     finally:
         await adapter.stop()

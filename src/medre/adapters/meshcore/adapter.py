@@ -454,6 +454,9 @@ class MeshCoreAdapter(AdapterContract):
                 return self._on_message(packet)
             return None
 
+        def self_info_changed() -> None:
+            self._report_native_health(health_epoch)
+
         async def wait_for_receive_capacity() -> None:
             # The pump reserves its admission slot here, before issuing the
             # fetch: the node pops destructively, so its slot must already
@@ -483,6 +486,7 @@ class MeshCoreAdapter(AdapterContract):
                 platform=self.platform,
                 logger=ctx.logger,
                 on_connection_change=lambda _: self._report_native_health(health_epoch),
+                on_self_info_change=self_info_changed,
                 wait_for_receive_capacity=wait_for_receive_capacity,
                 release_receive_permit=lambda: self._release_fetch_permit(
                     admission_epoch
@@ -1551,6 +1555,7 @@ class MeshCoreAdapter(AdapterContract):
             "mode": self._config.connection_type,
             "health": self._last_health,
             "health_lifecycle_epoch": self._health_lifecycle_epoch,
+            "effective_max_text_bytes": self._capabilities.max_text_bytes,
             "classifier_packets_seen": self._classifier_packets_seen,
             "classifier_packets_relayed": self._classifier_packets_relayed,
             "classifier_packets_ignored": self._classifier_packets_ignored,
@@ -1587,6 +1592,9 @@ class MeshCoreAdapter(AdapterContract):
                 "transient_delivery_failures": 0,
                 "permanent_delivery_failures": 0,
                 "device_name": None,
+                "effective_max_text_bytes": group_text_budget(
+                    self._config.max_text_bytes
+                ),
                 "public_key_prefix": None,
                 "radio_freq": None,
                 "mode": self._config.connection_type,

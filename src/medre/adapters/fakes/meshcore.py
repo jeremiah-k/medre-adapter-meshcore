@@ -298,6 +298,7 @@ class FakeMeshCoreAdapter(AdapterContract):
             "mode": "fake",
             "health": "healthy" if self._started else None,
             "health_lifecycle_epoch": self._health_lifecycle_epoch,
+            "effective_max_text_bytes": self._capabilities.max_text_bytes,
             "delivered_count": len(self.delivered_payloads),
             "inbound_count": len(self.inbound_events),
             "classifier_packets_seen": self._classifier_packets_seen,
